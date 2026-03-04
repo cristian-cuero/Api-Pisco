@@ -1,0 +1,19 @@
+{
+  "name": "api_geberico",
+  "version": "1.0.0",
+  "description": "api para consultar datos de la bd de pisco afiliacion - podra ser multi BD (conexion a multiples base de datos)",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cristian-cuero/Api-Pisco.git"
+  },
+  "author": "CRISTIAN CUERO",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/cristian-cuero/Api-Pisco/issues"
+  },
+  "homepage": "https://github.com/cristian-cuero/Api-Pisco#readme"
+}
