@@ -15,5 +15,15 @@
   "bugs": {
     "url": "https://github.com/cristian-cuero/Api-Pisco/issues"
   },
-  "homepage": "https://github.com/cristian-cuero/Api-Pisco#readme"
+  "homepage": "https://github.com/cristian-cuero/Api-Pisco#readme",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "expres": "^0.0.5",
+    "express": "^5.2.1",
+    "express-validator": "^7.3.1",
+    "jsonwebtoken": "^9.0.3",
+    "node-firebird": "^2.0.2",
+    "nodemon": "^3.1.14"
+  }
 }
