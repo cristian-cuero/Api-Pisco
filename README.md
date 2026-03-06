@@ -1,0 +1,397 @@
+NO OLVIDAR GENEAR ESTOS SCRIPT EN LAS BD SI NO ESTAN
+SET TERM ^ ;
+
+create or alter procedure PW_BUSCONTRATO (
+    PARAM varchar(20),
+    DATO varchar(15))
+returns (
+    IDCONTRATO varchar(15),
+    NOMBRES varchar(60),
+    IDPERSONA varchar(20),
+    FECHA date,
+    VALOR float,
+    VALORINIC float,
+    PAGOHASTA date,
+    NOMBREPLAN varchar(30),
+    ESTADO varchar(30),
+    EMAIL varchar(100),
+    MESESCARTERA bigint,
+    TELEFAMILIAR varchar(60),
+    DIRECCION varchar(200))
+as
+BEGIN
+  /* REALIZA LA BUSQUEDA DE CONTRATO INGRESANDO COMO PARAMERO
+  EL NUMERO DE CEDULA */
+  IF(:PARAM = 'CEDULA') THEN
+  BEGIN
+      FOR SELECT C.IDCONTRATO, P.NOMBRES ||' '|| p.nombre2 ||' '||  P.APELLIDOS ||' '|| p.apellido2 AS NOMBRE,
+          C.IDPERSONA, C.FECHA, C.VALOR, C.VALORINICIAL, C.PAGOHASTA,
+          N.NOMBREPLAN, C.estado, p.parentesco, c.mesesencartera, P.telefamiliar, p.direccion
+          FROM TBLCONTRATO C, TBLPERSONA P, TBLPLANES N
+          WHERE P.IDPERSONA = :DATO||'A'
+          AND C.IDPERSONA = P.IDPERSONA
+          AND C.IDPLAN = N.IDPLAN
+          AND ((P.TIPO = 'PARTICULAR') OR (P.TIPO = 'COLECTIVO')) ORDER BY C.ESTADO
+      INTO :IDCONTRATO,:NOMBRES,:IDPERSONA,
+      :FECHA,:VALOR,:VALORINIC,:PAGOHASTA,:NOMBREPLAN, :ESTADO, :EMAIL, :MESESCARTERA, :telefamiliar , :direccion
+      DO
+    SUSPEND;
+  END
+  /* REALIZA LA BUSQUEDA DE CONTRATO INGRESANDO COMO PARAMERO
+  EL NUMERO DEL CONTRATO */
+  IF(:PARAM='CONTRATO') THEN
+  BEGIN
+     FOR SELECT C.IDCONTRATO, P.NOMBRES ||' '|| P.nombre2 ||' '|| P.APELLIDOS ||' '|| P.apellido2 AS NOMBRE,
+         C.IDPERSONA, C.FECHA, C.VALOR, C.VALORINICIAL, C.PAGOHASTA,
+         N.NOMBREPLAN , C.estado , p.parentesco, c.mesesencartera , P.telefamiliar
+         FROM TBLCONTRATO C, TBLPERSONA P, TBLPLANES N
+         WHERE C.IDCONTRATO = :DATO
+         AND P.IDPERSONA = C.IDPERSONA
+         AND C.IDPLAN = N.IDPLAN
+         AND ((P.TIPO = 'PARTICULAR') OR (P.TIPO = 'COLECTIVO'))
+         INTO :IDCONTRATO,:NOMBRES,:IDPERSONA,
+         :FECHA,:VALOR,:VALORINIC,:PAGOHASTA,:NOMBREPLAN, :ESTADO, :EMAIL , :MESESCARTERA, :telefamiliar
+     DO
+     SUSPEND;
+  END
+  /* REALIZA LA BUSQUEDA DE CONTRATO INGRESANDO COMO PARAMERO
+  EL NUMERO DE RECIBO */
+  IF(:PARAM='RECIBO') THEN
+  BEGIN
+     FOR SELECT C.IDCONTRATO, P.NOMBRES ||' '|| P.nombre2 ||' '|| P.APELLIDOS ||' '|| P.apellido2  AS NOMBRE,
+         C.IDPERSONA, C.FECHA, C.VALOR, C.VALORINICIAL, C.PAGOHASTA,
+         N.NOMBREPLAN , C.estado , p.parentesco   , c.mesesencartera,  P.telefamiliar
+         FROM TBLCONTRATO C, TBLPERSONA P, TBLPAGOS T, TBLPLANES N
+         WHERE T.NORECIBO = :DATO
+         AND T.IDCONTRATO = C.IDCONTRATO
+         AND C.IDPERSONA = P.IDPERSONA
+         AND C.IDPLAN = N.IDPLAN
+         AND ((P.TIPO = 'PARTICULAR') OR (P.TIPO = 'COLECTIVO'))
+         INTO :IDCONTRATO,:NOMBRES,:IDPERSONA,
+         :FECHA,:VALOR,:VALORINIC,:PAGOHASTA,:NOMBREPLAN, :ESTADO, :EMAIL , :MESESCARTERA,:telefamiliar
+     DO
+     SUSPEND;
+  END
+END^
+
+SET TERM ; ^
+
+/* Las siguientes sentencias GRANT se han asignado automáticamente */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE PW_BUSCONTRATO;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE PW_BUSCONTRATO;
+GRANT SELECT ON TBLPLANES TO PROCEDURE PW_BUSCONTRATO;
+GRANT SELECT ON TBLPAGOS TO PROCEDURE PW_BUSCONTRATO;
+
+/* Privilegios asignados a este procedimiento */
+
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO PROCEDURE P_GEN_NOEXCEDENTE;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO ADASYS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO ADMINISTRADOR;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO CONSULTAS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO EMPRESAS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO INSERTAR;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO PAGOS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO "PUBLIC";
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO SERVICIOS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO TO SYSDBA;
+
+'--------------------------------------------------------------------
+
+SET TERM ^ ;
+
+create or alter procedure P_CONTRATOSCARTERA (
+    DESDE integer,
+    HASTA integer)
+returns (
+    FECHA date,
+    PAGOHASTA date,
+    CONTRATO varchar(15),
+    CEDULA varchar(15),
+    CUOTA integer,
+    DIRECCION varchar(150),
+    TELEFONO varchar(100),
+    CELULAR varchar(100),
+    NOMBRE varchar(500))
+as
+begin
+  /* Procedure Text */
+    for SELECT  C.FECHA, C.PAGOHASTA, C.IDCONTRATO,
+    substring(C.IDPERSONA from 1 for (char_length(C.IDPERSONA)-1)) IDPERSONA,
+    C.VALORINICIAL, P.DIRECCION,  P.TELEFAMILIAR2, P.TELEFAMILIAR,
+    P.APELLIDOS ||'  '|| P.APELLIDO2 ||'  '|| P.NOMBRES ||'  '|| P.NOMBRE2 AS NOMBRE
+    FROM TBLCONTRATO C
+    INNER JOIN TBLPERSONA P ON P.IDPERSONA=C.IDPERSONA
+    WHERE c.mesesencartera between :desde and :hasta
+    and c.estado <> 'RETIRADO'
+    into :fecha , :pagohasta , :contrato , :cedula , :cuota , :direccion ,
+    :telefono , :celular , :nombre
+    do
+    begin
+        suspend;
+    end
+
+end^
+
+SET TERM ; ^
+
+/* Las siguientes sentencias GRANT se han asignado automáticamente */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE P_CONTRATOSCARTERA;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE P_CONTRATOSCARTERA;
+
+/* Privilegios asignados a este procedimiento */
+
+GRANT EXECUTE ON PROCEDURE P_CONTRATOSCARTERA TO SYSDBA;
+
+'------------------------------------------------------------------------------------
+SET TERM ^ ;
+
+create or alter procedure PBENEFICIARIOS (
+    ID smallint,
+    ORDEN varchar(15),
+    TIPO varchar(1))
+returns (
+    IDPERSONA varchar(20),
+    NOMBRE varchar(65),
+    PARENTESCO varchar(80),
+    ESTADO_BENEFICIARIO varchar(20),
+    GENERO varchar(20),
+    EDAD smallint,
+    CIUDAD varchar(60),
+    IDCONTRATO varchar(15),
+    ZONA varchar(50),
+    ESTADO varchar(20),
+    CREACIONCONTRATO date)
+as
+begin
+
+/********************** TODOS LOS BENEFICIARIOS ************************/
+IF (:tipo='R')THEN
+BEGIN
+IF (:orden='APELLIDOS') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo ,R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.fecha FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' ORDER BY R.APELLIDOS, R.NOMBRES
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo ,R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS , iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' order by R.apellidos, R.NOMBRES
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+
+ IF (:orden='IDCONTRATO') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo ,R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' ORDER BY Q.IDCONTRATO
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO,:ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO,IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo , R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' order by Q.IDCONTRATO
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO,:EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+
+IF (:orden='ZONAS') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' ORDER BY ZONAS
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA  , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' order by ZONAS
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA  , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+
+IF (:orden='IDPERSONA') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' ORDER BY R.IDPERSONA
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS , iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' order by R.IDPERSONA
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+ END
+
+
+/********************** TODOS LOS BENEFICIARIOS INDIVIDUALES ************************/
+IF (:tipo='W')THEN
+BEGIN
+IF (:orden='APELLIDOS') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo,R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS , iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' AND Q.NIT IS NULL ORDER BY R.APELLIDOS, R.NOMBRES
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA, :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS , iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA  FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' AND Q.NIT IS NULL order by R.apellidos, R.NOMBRES
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO,:EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+
+ IF (:orden='IDCONTRATO') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA    FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' AND Q.NIT IS NULL ORDER BY Q.IDCONTRATO
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' AND Q.NIT IS NULL order by Q.IDCONTRATO
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+
+IF (:orden='ZONAS') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' AND Q.NIT IS NULL ORDER BY ZONAS
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS , iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' AND Q.NIT IS NULL order by ZONAS
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA  , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+
+IF (:orden='IDPERSONA') THEN
+   begin
+    IF (:id=0)THEN /*Si no selecciona una zona*/
+      FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, ZONAS , iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0)AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.ID=Z.ID)  and Q.estado<>'RETIRADO' AND Q.NIT IS NULL ORDER BY R.IDPERSONA
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA   , :estado, :creacioncontrato
+     DO
+    SUSPEND;
+    ELSE
+     FOR SELECT  R.IDPERSONA,R.APELLIDOS||' '||R.NOMBRES AS NOMBRE, R.TIPO, IIF(R.retirado= 1, 'RETIRADO', 'ACTIVO'), R.sexo, R.EDAD, B.CIUDAD,Q.IDCONTRATO, Z.ZONAS, iif(r.estado = 1 , 'RETIRADO', 'ACTIVO'), Q.FECHA   FROM TBLPERSONA R,TBLCONTRATO Q,TBLPERSONA B, TBLZONAS Z
+        WHERE (B.IDPERSONA=R.IDASOCIADO AND R.FALLECIDO=0) AND (Q.IDCONTRATO=R.NROCONTRATO) AND (Q.id=:ID) AND Q.ID =Z.ID   and Q.estado<>'RETIRADO' AND Q.NIT IS NULL order by R.IDPERSONA
+        INTO :IDPERSONA,:NOMBRE, :PARENTESCO, :ESTADO_BENEFICIARIO, :GENERO, :EDAD, :CIUDAD,:IDCONTRATO,:ZONA , :estado, :creacioncontrato
+        DO
+     SUSPEND;
+   end
+ END
+
+ END^
+
+SET TERM ; ^
+
+/* Las siguientes sentencias GRANT se han asignado automáticamente */
+
+GRANT SELECT ON TBLPERSONA TO PROCEDURE PBENEFICIARIOS;
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE PBENEFICIARIOS;
+GRANT SELECT ON TBLZONAS TO PROCEDURE PBENEFICIARIOS;
+
+/* Privilegios asignados a este procedimiento */
+
+GRANT EXECUTE ON PROCEDURE PBENEFICIARIOS TO ADASYS;
+GRANT EXECUTE ON PROCEDURE PBENEFICIARIOS TO ADMINISTRADOR;
+GRANT EXECUTE ON PROCEDURE PBENEFICIARIOS TO CONSULTAS;
+GRANT EXECUTE ON PROCEDURE PBENEFICIARIOS TO PAFILIADOS;
+GRANT EXECUTE ON PROCEDURE PBENEFICIARIOS TO "PUBLIC";
+GRANT EXECUTE ON PROCEDURE PBENEFICIARIOS TO SYSDBA;
+
+'------------------------------------------------------------------------------'
+SET TERM ^ ;
+
+create or alter procedure P_BENEFICIARIOCONTRATO (
+    IDCONTRATO varchar(15))
+returns (
+    CONTRATO varchar(15),
+    CEDULA varchar(15),
+    NOMBRE varchar(1000),
+    PARENTESCO varchar(20),
+    EDAD double precision,
+    DIRECCION varchar(500),
+    CELULAR varchar(10))
+as
+begin
+  /* Procedure Text */
+    for select  c.idcontrato , iif( p.idpersonab <> '' , p.idpersonab, p.idpersona) Cedula ,
+    p.nombres || ' ' || p.nombre2 || ' ' || p.apellidos || ' ' || p.apellido2 Nombre ,
+    p.tipo, p.edadactual, p.direccion , p.telefono
+    from tblcontrato c
+    inner join tblpersona p on p.idasociado = c.idpersona
+    where c.idcontrato =  :idcontrato and p.retirado = 0 and p.fallecido = 0
+    into :contrato , :cedula , :nombre , :parentesco , :edad , :direccion , :celular
+    do
+    begin
+       suspend;
+    end
+
+end^
+
+SET TERM ; ^
+
+/* Las siguientes sentencias GRANT se han asignado automáticamente */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE P_BENEFICIARIOCONTRATO;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE P_BENEFICIARIOCONTRATO;
+
+/* Privilegios asignados a este procedimiento */
+
+GRANT EXECUTE ON PROCEDURE P_BENEFICIARIOCONTRATO TO SYSDBA;
+
+'----------------------------------------------------------------------------------'
+SET SQL DIALECT 3;
+
+
+
+SET TERM ^ ;
+
+
+
+CREATE OR ALTER TRIGGER TINSERTANOVEDAD FOR TBLMENSAJES
+ACTIVE AFTER UPDATE POSITION 0
+AS
+   declare variable cobrador varchar(150);
+
+begin
+
+    select  IDCOBRADOR from tblcontrato where idcontrato = new.idcontrato
+    into :COBRADOR;
+
+    if (UPDATING and new.estado <> 'No Enviados Por Vencimiento' and new.procesado = 1) then
+    BEGIN
+        if (new.idcontrato is not null) then
+        begin
+            insert into tblvisitas ( fecha, idcontrato, atendio, idatendio, observaciones, idcobrador, usuario, horar, tipollamada, atendida, hora, motivo)
+            values ( new.fecha, new.idcontrato, '', '', 'Sms' ||' '|| new.tipomensaje ||' '|| new.mensaje , :COBRADOR, new.usuario,  CAST(CURRENT_TIMESTAMP  AS timestamp  ) , 'Saliente', 1, CAST(CURRENT_TIMESTAMP  AS timestamp ), 'Sms');
+         end
+    END
+end
+^
+
+SET TERM ; ^
+
