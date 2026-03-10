@@ -4,7 +4,7 @@ const { ejecutarConsulta } = require("../ObtenerPool")
 
 const contratoFind = async ( cedula = '', dbkey, parametro = 'CEDULA') => {
 
-    const sql = 'SELECT * FROM PW_BUSCONTRATO(?, ?)'
+    const sql = 'SELECT * FROM PW_BUSCONTRATO2(?, ?)'
 
     const contratos =await ejecutarConsulta( dbkey , sql , [parametro, cedula])
 
