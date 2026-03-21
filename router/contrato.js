@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const { check } = require('express-validator');
-const { consultarContrato, carteraContratos, benefeciarioContrato, novedadCreada, crearNovedad } = require('../controller/ContratoController');
+const { consultarContrato, carteraContratos, benefeciarioContrato, novedadCreada, crearNovedad, carteraPorVencer } = require('../controller/ContratoController');
 const { validarCampos } = require('../middleware/validarcampos');
 const { validarJWT } = require('../middleware/validarJWT');
 
@@ -32,6 +32,12 @@ router.get('/beneficiarios', [
     validarCampos
 ], validarJWT,
 benefeciarioContrato)
+
+
+router.get('/cartera-por-vencer', [
+    validarCampos
+], validarJWT,
+carteraPorVencer)
 
 
 router.post('/crearNovedad' , [

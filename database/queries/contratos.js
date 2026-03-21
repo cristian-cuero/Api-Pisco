@@ -11,11 +11,11 @@ const contratoFind = async ( cedula = '', dbkey, parametro = 'CEDULA') => {
     return contratos ;
 }
 
-const cartera = async ( desde , hasta , dbkey) => {
+const cartera = async ( desde , hasta , filtro , dbkey) => {
     
-    const sql = 'SELECT * FROM P_CONTRATOSCARTERA(?, ?)'
+    const sql = 'SELECT * FROM P_CONTRATOSCARTERA(?, ?, ?)'
 
-    const contratosCartera = await ejecutarConsulta( dbkey , sql , [desde, hasta])
+    const contratosCartera = await ejecutarConsulta( dbkey , sql ,  [desde, hasta, filtro])
 
     return contratosCartera
 }
@@ -42,10 +42,22 @@ const crearNovedadQuery = async ( contrato , novedad , usuario , dbKey) => {
 
 }
 
+const carteravencer = async ( dias , dbKey) => {
+
+  const sql = 'SELECT * FROM P_CARTERAPORVENCER(?)'  
+
+  const carteraVencer = await ejecutarConsulta (dbKey , sql , dias)
+
+  return carteraVencer
+
+}
+
+
+
 
 module.exports ={
     contratoFind,
     cartera,
     beneficiarios,
-    crearNovedadQuery
+    carteravencer
 }

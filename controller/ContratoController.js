@@ -4,6 +4,7 @@ const {
   cartera,
   beneficiarios,
   crearNovedadQuery,
+  carteravencer,
 } = require("../database/queries/contratos");
 
 // consulta en contrato por cedula
@@ -28,7 +29,7 @@ const consultarContrato = async (req = request, res = response) => {
 };
 
 const carteraContratos = async (req = request, res = response) => {
-  const { desde, hasta } = req.query;
+  const { desde, hasta, filtro = 'DIAS' } = req.query;
 
   if (!desde || !hasta) {
     return res.status(401).json({
@@ -37,7 +38,7 @@ const carteraContratos = async (req = request, res = response) => {
   }
 
   try {
-    const data = await cartera(desde, hasta, req.dbKey);
+    const data = await cartera(desde, hasta, filtro,req.dbKey);
 
     return res.status(200).json(data);
   } catch (error) {
@@ -99,9 +100,28 @@ const crearNovedad = async (req = request, res = response) => {
   });
 };
 
+
+const carteraPorVencer = async (req = request, res = response) => {
+
+  try {
+
+    const { dias = 5} = req.query; 
+    
+    const data = await carteravencer(dias, req.dbKey);
+
+    return res.status(200).json(data);
+} catch (error) {
+  return res.status(500).json({
+    msg: error.message,
+  });
+}
+
+}
+
 module.exports = {
   consultarContrato,
   carteraContratos,
   benefeciarioContrato,
-  crearNovedad
+  crearNovedad,
+  carteraPorVencer
 };
