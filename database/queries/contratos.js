@@ -59,5 +59,6 @@ module.exports ={
     contratoFind,
     cartera,
     beneficiarios,
-    carteravencer
+    carteravencer,
+    crearNovedadQuery
 }

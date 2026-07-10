@@ -9,8 +9,8 @@ class Server {
     this.port = process.env.port;
     // paths de rutas
     this.paths = {
-      usuarios: "/api/users",
-      contratos: "/api/contrato",
+      usuarios: "/ApiPisco/api/users",
+      contratos: "/ApiPisco/api/contrato",
     };
     this.middleware();
     this.conectarDD();

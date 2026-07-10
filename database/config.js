@@ -2,9 +2,9 @@ const Firebird = require('node-firebird');
 
 // Configuración de la conexión
 const options = {
-    host: 'localhost',  // Cambia si tu Firebird está en otro servidor
+    host: '138.128.244.126',  // Cambia si tu Firebird está en otro servidor
     port: 3050,         // Puerto por defecto de Firebird
-    database: 'D:\\BD_CLIENTES\\PraderaCRMPTICS\\BDCRMPTICS\\BDMOVIMIENTOSPTICS.FDB',  // Ruta a tu base de datos
+    database: 'BDCrmPTics',  // Ruta a tu base de datos
     user: 'SYSDBA',      // Usuario de Firebird
     password: 'masterkey',  // Contraseña
     lowercase_keys: true,  // Convierte claves a minúsculas en los resultados

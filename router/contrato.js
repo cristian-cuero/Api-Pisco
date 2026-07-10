@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const { check } = require('express-validator');
-const { consultarContrato, carteraContratos, benefeciarioContrato, novedadCreada, crearNovedad, carteraPorVencer } = require('../controller/ContratoController');
+const { consultarContrato, carteraContratos, benefeciarioContrato, novedadCreada, crearNovedad, carteraPorVencer, generarLinkPago } = require('../controller/ContratoController');
 const { validarCampos } = require('../middleware/validarcampos');
 const { validarJWT } = require('../middleware/validarJWT');
 
@@ -48,4 +48,10 @@ router.post('/crearNovedad' , [
 ],validarJWT, crearNovedad) 
 
 
+router.post('/crearLinkPago',[
+  check('contrato').notEmpty().withMessage('Debe Ingresar el contrato'),
+  check('valor').notEmpty().withMessage('Debe Ingresar el valor'),
+  check('valor').isNumeric().withMessage('El valor debe ser numerico'),
+  validarCampos
+],validarJWT, generarLinkPago)
 module.exports = router;

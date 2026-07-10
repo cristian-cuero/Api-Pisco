@@ -1,0 +1,298 @@
+SET TERM ^ ;
+
+create or alter procedure PW_BUSCONTRATO2 (
+    PARAM varchar(20),
+    DATO varchar(15))
+returns (
+    IDCONTRATO varchar(15),
+    NOMBRES varchar(60),
+    CEDULA varchar(20),
+    FECHA date,
+    ANUALIDAD float,
+    CUOTA float,
+    PAGOHASTA date,
+    NOMBREPLAN varchar(30),
+    ESTADO varchar(30),
+    EMAIL varchar(100),
+    MESESCARTERA bigint,
+    TELEFONO varchar(60),
+    DIRECCION varchar(200))
+as
+BEGIN
+  /* REALIZA LA BUSQUEDA DE CONTRATO INGRESANDO COMO PARAMERO
+  EL NUMERO DE CEDULA */
+  IF(:PARAM = 'CEDULA') THEN
+  BEGIN
+      FOR SELECT C.IDCONTRATO, P.NOMBRES ||' '|| p.nombre2 ||' '||  P.APELLIDOS ||' '|| p.apellido2 AS NOMBRE,
+          replace(C.IDPERSONA,'A',''), C.FECHA, C.VALOR, C.VALORINICIAL, C.PAGOHASTA,
+          N.NOMBREPLAN, C.estado, p.parentesco, c.mesesencartera, P.telefamiliar, p.direccion
+          FROM TBLCONTRATO C, TBLPERSONA P, TBLPLANES N
+          WHERE P.IDPERSONA = :DATO||'A'
+          AND C.IDPERSONA = P.IDPERSONA
+          AND C.IDPLAN = N.IDPLAN
+          AND ((P.TIPO = 'PARTICULAR') OR (P.TIPO = 'COLECTIVO')) ORDER BY C.ESTADO
+      INTO :IDCONTRATO,:NOMBRES,:CEDULA,
+      :FECHA,:ANUALIDAD,:CUOTA,:PAGOHASTA,:NOMBREPLAN, :ESTADO, :EMAIL, :MESESCARTERA, :TELEFONO , :direccion
+      DO
+    SUSPEND;
+  END
+  /* REALIZA LA BUSQUEDA DE CONTRATO INGRESANDO COMO PARAMERO
+  EL NUMERO DEL CONTRATO */
+  IF(:PARAM='CONTRATO') THEN
+  BEGIN
+     FOR SELECT C.IDCONTRATO, P.NOMBRES ||' '|| P.nombre2 ||' '|| P.APELLIDOS ||' '|| P.apellido2 AS NOMBRE,
+         C.IDPERSONA, C.FECHA, C.VALOR, C.VALORINICIAL, C.PAGOHASTA,
+         N.NOMBREPLAN , C.estado , p.parentesco, c.mesesencartera , P.telefamiliar
+         FROM TBLCONTRATO C, TBLPERSONA P, TBLPLANES N
+         WHERE C.IDCONTRATO = :DATO
+         AND P.IDPERSONA = C.IDPERSONA
+         AND C.IDPLAN = N.IDPLAN
+         AND ((P.TIPO = 'PARTICULAR') OR (P.TIPO = 'COLECTIVO'))
+         INTO :IDCONTRATO,:NOMBRES,:CEDULA,
+         :FECHA,:ANUALIDAD,:CUOTA,:PAGOHASTA,:NOMBREPLAN, :ESTADO, :EMAIL , :MESESCARTERA, :TELEFONO
+     DO
+     SUSPEND;
+  END
+  /* REALIZA LA BUSQUEDA DE CONTRATO INGRESANDO COMO PARAMERO
+  EL NUMERO DE RECIBO */
+  IF(:PARAM='RECIBO') THEN
+  BEGIN
+     FOR SELECT C.IDCONTRATO, P.NOMBRES ||' '|| P.nombre2 ||' '|| P.APELLIDOS ||' '|| P.apellido2  AS NOMBRE,
+         C.IDPERSONA, C.FECHA, C.VALOR, C.VALORINICIAL, C.PAGOHASTA,
+         N.NOMBREPLAN , C.estado , p.parentesco   , c.mesesencartera,  P.telefamiliar
+         FROM TBLCONTRATO C, TBLPERSONA P, TBLPAGOS T, TBLPLANES N
+         WHERE T.NORECIBO = :DATO
+         AND T.IDCONTRATO = C.IDCONTRATO
+         AND C.IDPERSONA = P.IDPERSONA
+         AND C.IDPLAN = N.IDPLAN
+         AND ((P.TIPO = 'PARTICULAR') OR (P.TIPO = 'COLECTIVO'))
+         INTO :IDCONTRATO,:NOMBRES,:CEDULA,
+         :FECHA,:ANUALIDAD,:CUOTA,:PAGOHASTA,:NOMBREPLAN, :ESTADO, :EMAIL , :MESESCARTERA,:TELEFONO
+     DO
+     SUSPEND;
+  END
+END^
+
+SET TERM ; ^
+
+/* Following GRANT statements are generated automatically */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE PW_BUSCONTRATO2;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE PW_BUSCONTRATO2;
+GRANT SELECT ON TBLPLANES TO PROCEDURE PW_BUSCONTRATO2;
+GRANT SELECT ON TBLPAGOS TO PROCEDURE PW_BUSCONTRATO2;
+
+/* Existing privileges on this procedure */
+
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO PROCEDURE P_GEN_NOEXCEDENTE;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO ADASYS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO ADMINISTRADOR;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO CONSULTAS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO EMPRESAS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO INSERTAR;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO PAGOS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO "PUBLIC";
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO SERVICIOS;
+GRANT EXECUTE ON PROCEDURE PW_BUSCONTRATO2 TO SYSDBA;
+
+'-----------------------------------------------------
+
+SET TERM ^ ;
+
+create or alter procedure P_CONTRATOSCARTERA (
+    DESDE integer,
+    HASTA integer,
+    FILTRO varchar(10))
+returns (
+    FECHA date,
+    PAGOHASTA date,
+    CONTRATO varchar(15),
+    CEDULA varchar(15),
+    CUOTA integer,
+    DIRECCION varchar(150),
+    TELEFONO varchar(100),
+    CELULAR varchar(100),
+    NOMBRE varchar(500),
+    TOTALCARTERA double precision,
+    MESESENCARTERA integer,
+    DIASENCARTERA bigint)
+as
+begin
+  /* Procedure Text */
+    if (:filtro = 'MES') then
+    begin
+        for SELECT  C.FECHA, C.PAGOHASTA, C.IDCONTRATO,
+        substring(C.IDPERSONA from 1 for (char_length(C.IDPERSONA)-1)) IDPERSONA,
+        C.VALORINICIAL, P.DIRECCION,  P.TELEFAMILIAR2, P.TELEFAMILIAR,
+        P.APELLIDOS ||'  '|| P.APELLIDO2 ||'  '|| P.NOMBRES ||'  '|| P.NOMBRE2 AS NOMBRE, c.valorinicial * c.mesesencartera ,
+        c.mesesencartera , c.diasencartera
+        FROM TBLCONTRATO C
+        INNER JOIN TBLPERSONA P ON P.IDPERSONA=C.IDPERSONA
+        WHERE c.mesesencartera between :desde and :hasta
+        and c.estado <> 'RETIRADO' order by c.mesesencartera
+        into :fecha , :pagohasta , :contrato , :cedula , :cuota , :direccion ,
+        :telefono , :celular , :nombre, :totalcartera , :mesesencartera , :diasencartera
+        do
+        begin
+            suspend;
+        end
+    end
+    else
+    begin
+        for SELECT  C.FECHA, C.PAGOHASTA, C.IDCONTRATO,
+        substring(C.IDPERSONA from 1 for (char_length(C.IDPERSONA)-1)) IDPERSONA,
+        C.VALORINICIAL, P.DIRECCION,  P.TELEFAMILIAR2, P.TELEFAMILIAR,
+        P.APELLIDOS ||'  '|| P.APELLIDO2 ||'  '|| P.NOMBRES ||'  '|| P.NOMBRE2 AS NOMBRE, c.valorinicial * c.mesesencartera ,
+        c.mesesencartera , c.diasencartera
+        FROM TBLCONTRATO C
+        INNER JOIN TBLPERSONA P ON P.IDPERSONA=C.IDPERSONA
+        WHERE c.diasencartera between :desde and :hasta
+        and c.estado <> 'RETIRADO' order by c.mesesencartera
+        into :fecha , :pagohasta , :contrato , :cedula , :cuota , :direccion ,
+        :telefono , :celular , :nombre, :totalcartera , :mesesencartera , :diasencartera
+         do
+        begin
+            suspend;
+        end
+    end
+end^
+
+SET TERM ; ^
+
+/* Following GRANT statements are generated automatically */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE P_CONTRATOSCARTERA;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE P_CONTRATOSCARTERA;
+
+/* Existing privileges on this procedure */
+
+GRANT EXECUTE ON PROCEDURE P_CONTRATOSCARTERA TO SYSDBA;
+
+'--------------------------------------
+
+SET TERM ^ ;
+
+create or alter procedure P_BENEFICIARIOCONTRATO (
+    IDCONTRATO varchar(15))
+returns (
+    CONTRATO varchar(15),
+    CEDULA varchar(15),
+    NOMBRE varchar(1000),
+    PARENTESCO varchar(20),
+    EDAD double precision,
+    FECHANACIMIENTO date,
+    CELULAR varchar(10),
+    ADICIONAL integer,
+    VALORADICIONAL float)
+as
+begin
+  /* Procedure Text */
+    for select  c.idcontrato , iif( p.idpersonab <> '' , p.idpersonab, p.idpersona) Cedula ,
+    p.nombres || ' ' || p.nombre2 || ' ' || p.apellidos || ' ' || p.apellido2 Nombre ,
+    p.tipo, p.edadactual, p.fechanacimiento, p.adicional , p.valoradic , p.telefono
+    from tblcontrato c
+    inner join tblpersona p on p.idasociado = c.idpersona
+    where c.idcontrato =  :idcontrato and p.retirado = 0 and p.fallecido = 0
+    into :contrato , :cedula , :nombre , :parentesco , :edad , :fechanacimiento, :adicional ,:valoradicional , :celular
+    do
+    begin
+       suspend;
+    end
+
+end^
+
+SET TERM ; ^
+
+/* Following GRANT statements are generated automatically */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE P_BENEFICIARIOCONTRATO;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE P_BENEFICIARIOCONTRATO;
+
+/* Existing privileges on this procedure */
+
+GRANT EXECUTE ON PROCEDURE P_BENEFICIARIOCONTRATO TO SYSDBA;
+
+
+'------------------------------------------------------------------
+SET TERM ^ ;
+
+create or alter procedure P_INSERTANOVEDAD (
+    CONTRATO varchar(10),
+    NOVEDAD varchar(500),
+    USUARIO varchar(20))
+returns (
+    IDNOVEDAD varchar(10))
+as
+declare variable COBRADOR varchar(15);
+begin
+  /* Procedure Text */
+
+   select c.idcobrador from tblcontrato c where c.idcontrato = :contrato and c.estado <> 'RETIRADO'
+   into :cobrador;
+
+
+   insert into tblvisitas ( fecha, idcontrato, atendio, idatendio, observaciones, idcobrador, usuario, horar, tipollamada, atendida, hora, motivo)
+   values ( 'NOW', :contrato, '', '', :novedad , :COBRADOR, :usuario,  CAST(CURRENT_TIMESTAMP  AS timestamp  ) , 'Entrante', 1, CAST(CURRENT_TIMESTAMP  AS timestamp ), 'Peticiones, Quejas Y Reclamo') RETURNING NROVISITA INTO :idnovedad;
+  suspend;
+
+end^
+
+SET TERM ; ^
+
+/* Following GRANT statements are generated automatically */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE P_INSERTANOVEDAD;
+GRANT INSERT ON TBLVISITAS TO PROCEDURE P_INSERTANOVEDAD;
+
+/* Existing privileges on this procedure */
+
+GRANT EXECUTE ON PROCEDURE P_INSERTANOVEDAD TO SYSDBA;
+
+'------------------------------------------------------
+
+SET TERM ^ ;
+
+create or alter procedure P_CARTERAPORVENCER (
+    DIAS integer)
+returns (
+    FECHA date,
+    PAGOHASTA date,
+    CONTRATO varchar(15),
+    CEDULA varchar(15),
+    CUOTA integer,
+    DIRECCION varchar(150),
+    TELEFONO varchar(100),
+    CELULAR varchar(100),
+    NOMBRE varchar(500))
+as
+begin
+  /* Procedure Text */
+
+       for SELECT  C.FECHA, C.PAGOHASTA, C.IDCONTRATO,
+        substring(C.IDPERSONA from 1 for (char_length(C.IDPERSONA)-1)) IDPERSONA,
+        C.VALORINICIAL, P.DIRECCION,  P.TELEFAMILIAR2, P.TELEFAMILIAR,
+        P.APELLIDOS ||'  '|| P.APELLIDO2 ||'  '|| P.NOMBRES ||'  '|| P.NOMBRE2 AS NOMBRE
+        FROM TBLCONTRATO C
+        INNER JOIN TBLPERSONA P ON P.IDPERSONA=C.IDPERSONA
+        WHERE dateadd( day , :dias ,cast( 'NOW' as date)) = c.pagohasta
+        and c.estado <> 'RETIRADO' order by c.mesesencartera
+        into :fecha , :pagohasta , :contrato , :cedula , :cuota , :direccion ,
+        :telefono , :celular , :nombre
+        do
+        begin
+            suspend;
+        end
+  suspend;
+end^
+
+SET TERM ; ^
+
+/* Following GRANT statements are generated automatically */
+
+GRANT SELECT ON TBLCONTRATO TO PROCEDURE P_CARTERAPORVENCER;
+GRANT SELECT ON TBLPERSONA TO PROCEDURE P_CARTERAPORVENCER;
+
+/* Existing privileges on this procedure */
+
+GRANT EXECUTE ON PROCEDURE P_CARTERAPORVENCER TO SYSDBA;
+
